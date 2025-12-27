@@ -1,183 +1,296 @@
-1. Description
+1. Overview
 
-This project is a Quiz Management System built using Next.js with React for the frontend, Spring Boot for the backend, and MySQL as the database.
-It allows an admin to create and manage quizzes, while users can log in, take quizzes, and view their results.
+This project is a Quiz Management System that allows admins to create and manage quizzes and questions, while users can take quizzes, submit answers, and view results.
+The system is built with Spring Boot (backend) and Next.js with React (frontend) and uses JWT-based authentication for security.
 
-Authentication is implemented using JWT, with role-based access for ADMIN and USER.
+The goal is to keep the system simple, reliable, and production-ready, focusing on clean APIs, proper layering, and extensibility.
 
-2. Scope & Assumptions
+2. Assumptions
 
-Two roles: ADMIN and USER
+There are two roles: ADMIN and USER
 
-Users must log in to take quizzes
+Only admins can:
 
-Admin can create quizzes and view all quiz results
+Create quizzes
 
-Users can view only their own results
+Add/update/delete questions
 
-Supported question types:
+View quiz-level results
 
-MCQ
+Users can:
 
-True / False
+View active quizzes
 
-One quiz attempt per user
+Take quizzes
 
-Focus on core functionality and reliability
+Submit answers
 
-3. High-Level Architecture
-   Next.js (React Frontend)
-   |
-   Spring Boot REST APIs
-   |
-   MySQL Database
+View their own results
 
-4. Database Schema
-   users
+Each quiz can be attempted multiple times by a user
 
-Stores registered users and their roles.
+Scoring is calculated only on the backend
 
-Column	Type
-id	BIGINT (PK)
-name	VARCHAR
-email	VARCHAR (UNIQUE)
-password	VARCHAR
-role	ENUM (ADMIN, USER)
-created_at	TIMESTAMP
-quiz
+Correct answers are never exposed to the frontend
 
-Stores quizzes created by admins.
+Authentication is stateless using JWT
 
-Column	Type
-id	BIGINT (PK)
-title	VARCHAR
-description	TEXT
-created_by	BIGINT (FK → users.id)
-created_at	TIMESTAMP
-question
+3. Scope
+   In Scope
 
-Stores questions for each quiz.
+Quiz CRUD (soft delete using status)
 
-Column	Type
-id	BIGINT (PK)
-quiz_id	BIGINT (FK)
-type	ENUM (MCQ, TRUE_FALSE)
-question_text	TEXT
-correct_answer	VARCHAR
-option
+Question management (MCQ, TRUE/FALSE, TEXT)
 
-Stores options for MCQ questions.
+Per-question scoring
 
-Column	Type
-id	BIGINT (PK)
-question_id	BIGINT (FK)
-option_text	VARCHAR
-quiz_attempt
+Quiz submission & evaluation
 
-Stores quiz attempts made by users.
+User & Admin results APIs
 
-Column	Type
-id	BIGINT (PK)
-user_id	BIGINT (FK)
-quiz_id	BIGINT (FK)
-score	INT
-attempted_at	TIMESTAMP
-answer
+JWT authentication & authorization
 
-Stores answers submitted by users.
+Transaction management
 
-Column	Type
-id	BIGINT (PK)
-attempt_id	BIGINT (FK)
-question_id	BIGINT (FK)
-given_answer	VARCHAR
-is_correct	BOOLEAN
-5. REST APIs
-   Authentication
+Global exception handling
 
-Used for user login and registration.
+Out of Scope (for now)
 
-POST /api/auth/register – Register new user
+Quiz retake limits
 
-POST /api/auth/login – Login and receive JWT
-
-Admin APIs (ADMIN role)
-
-Used to manage quizzes and view results.
-
-POST /api/admin/quizzes – Create a quiz
-
-POST /api/admin/quizzes/{id}/questions – Add questions
-
-GET /api/admin/quizzes – List quizzes
-
-GET /api/admin/quizzes/{id}/results – View all quiz results
-
-User APIs (USER role)
-
-Used to take quizzes and view results.
-
-GET /api/quizzes – List available quizzes
-
-GET /api/quizzes/{id} – Get quiz details
-
-POST /api/quizzes/{id}/submit – Submit quiz
-
-GET /api/quizzes/{id}/results – View own result
-
-6. UI Components / Pages (Next.js + React)
-   Authentication UI
-
-Used for user access.
-
-Login Page
-
-Register Page
-
-Admin UI
-
-Used by admins to manage quizzes.
-
-Quiz List Page
-
-Create Quiz Page
-
-Add Questions Form
-
-Quiz Results Page (all users)
-
-User UI
-
-Used by users to participate in quizzes.
-
-Quiz List Page
-
-Quiz Attempt Page
-
-Quiz Result Page
-
-7. Development Plan
-
-Setup Spring Boot backend and MySQL
-
-Implement JWT authentication
-
-Build admin quiz management
-
-Build user quiz flow
-
-Connect frontend with backend APIs
-
-Test, demo, and deploy
-
-8. Future Enhancements
-
-Timed quizzes
-
-Multiple attempts
+Time-based quizzes
 
 Question randomization
 
-Analytics dashboard
+Leaderboards
 
-Password reset and email verification
+Email notifications
+
+4. Tech Stack
+   Backend
+
+Java 17
+
+Spring Boot
+
+Spring Security + JWT
+
+Spring Data JPA
+
+MySQL
+
+Maven
+
+Frontend
+
+Next.js
+
+React
+
+Fetch/Axios for API calls
+
+Tools
+
+IDE: VS Code / Eclipse
+
+DB: MySQL
+
+Version Control: GitHub
+
+API Testing: Postman
+
+5. High-Level Architecture
+   Controller → Service → Repository → Database
+   |
+   Security (JWT)
+
+
+Controllers handle HTTP requests
+
+Services contain business logic
+
+Repositories interact with DB
+
+JWT filter authenticates requests
+
+Global exception handler manages errors
+
+6. Database Schema (Simplified)
+   users
+
+id (PK)
+
+name
+
+email (unique)
+
+password
+
+role (ADMIN / USER)
+
+quiz
+
+id (PK)
+
+title
+
+description
+
+status (ACTIVE / INACTIVE)
+
+created_by
+
+created_at
+
+last_updated_by
+
+last_updated_at
+
+question
+
+id (PK)
+
+quiz_id (FK → quiz.id)
+
+type (MCQ / TRUE_FALSE / TEXT)
+
+question_text
+
+correct_answer
+
+score
+
+status
+
+last_updated_by
+
+last_updated_at
+
+option_table
+
+id (PK)
+
+question_id (FK → question.id)
+
+option_text
+
+quiz_attempt
+
+id (PK)
+
+user_id
+
+quiz_id (FK → quiz.id)
+
+total_score
+
+obtained_score
+
+attempted_at
+
+answer
+
+id (PK)
+
+attempt_id (FK → quiz_attempt.id)
+
+question_id (FK → question.id)
+
+user_answer
+
+correct
+
+score_awarded
+
+7. REST API Design
+   Authentication
+   Method	Endpoint	Description
+   POST	/api/auth/signup	User registration
+   POST	/api/auth/login	Login & JWT generation
+   Quiz APIs
+   Method	Endpoint	Role	Description
+   GET	/api/quizzes	USER	List active quizzes
+   GET	/api/quizzes/{id}	USER	Quiz details
+   POST	/api/admin/quizzes	ADMIN	Create quiz
+   DELETE	/api/admin/quizzes/{id}	ADMIN	Deactivate quiz
+   Question APIs
+   Method	Endpoint	Role	Description
+   POST	/api/admin/questions	ADMIN	Add question
+   GET	/api/quizzes/{quizId}/questions	USER	Get quiz questions
+   DELETE	/api/admin/questions/{id}	ADMIN	Soft delete question
+   Quiz Submission & Results
+   Method	Endpoint	Role	Description
+   POST	/api/quizzes/submit	USER	Submit quiz
+   GET	/api/users/me/results	USER	View own results
+   GET	/api/admin/quizzes/{id}/results	ADMIN	View quiz results
+8. Security Approach
+
+JWT-based stateless authentication
+
+JWT contains:
+
+userId
+
+email
+
+role
+
+Spring Security enforces role-based access
+
+Admin APIs protected using ROLE_ADMIN
+
+User identity extracted from JWT (no hardcoding)
+
+9. Transaction Management
+
+Quiz submission is wrapped in @Transactional
+
+Ensures:
+
+Attempt creation
+
+Answer persistence
+
+Score calculation
+
+Automatic rollback on failure
+
+10. Error Handling
+
+Centralized using @RestControllerAdvice
+
+Custom exceptions for:
+
+Resource not found
+
+Invalid requests
+
+Clean JSON error responses
+
+11. Scope Changes During Implementation
+
+Added quiz attempt & answer tables to support scoring
+
+Introduced soft deletes instead of hard deletes
+
+Added user-level and admin-level results APIs
+
+Extended JWT to include userId
+
+Added transaction management for submissions
+
+12. Reflection & Next Steps
+
+If more time were available, the next improvements would be:
+
+Pagination for results
+
+Swagger/OpenAPI documentation
+
+Quiz retake rules
+
+Time-limited quizzes
+
+Frontend UI polish
+
+Deployment using Docker + cloud hosting
